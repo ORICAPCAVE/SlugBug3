@@ -5,6 +5,7 @@ build/
 *.xcuserdata/
 *.xcscmblueprint
 *.xccheckout
+**/xcuserdata/
 GoogleService-Info.plist
 
 
