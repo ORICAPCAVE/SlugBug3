@@ -83,9 +83,7 @@ struct FriendsView: View {
         }
         .sheet(isPresented: $isShowingFriendEditor) {
             if let friend = editingFriend {
-                FriendEditorView(
-                    friend: friend
-                ) { savedFriend in
+                FriendEditorView(friend: friend) { savedFriend in
                     Task {
                         await vm.save(savedFriend)
                     }
@@ -93,7 +91,10 @@ struct FriendsView: View {
                     editingFriend = nil
                     isShowingFriendEditor = false
                 }
-            }
+                .tint(.blue)
+                .presentationDetents([.height(360), .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Color(uiColor: .systemBackground))            }
         }
         .sheet(isPresented: $vm.showingInviteComposer) {
             MessageComposerView(
@@ -482,13 +483,13 @@ struct FriendsView: View {
     }
 }
 private struct FriendEditorView: View {
-
+    
     @Environment(\.dismiss) private var dismiss
-
+    
     @State private var friend: Friend
-
+    
     let onSave: (Friend) -> Void
-
+    
     init(
         friend: Friend,
         onSave: @escaping (Friend) -> Void
@@ -496,50 +497,69 @@ private struct FriendEditorView: View {
         _friend = State(initialValue: friend)
         self.onSave = onSave
     }
-
+    
     var body: some View {
         NavigationStack {
             Form {
-                Section("Friend Information") {
-
-                    TextField("Name", text: $friend.name)
+                    Section("Friend Information") {
+                        
+                        TextField(
+                            "",
+                            text: $friend.name,
+                            prompt: Text("Name").foregroundColor(.gray)
+                        )
                         .textInputAutocapitalization(.words)
+                        .foregroundStyle(.black)
 
-                    TextField("Phone Number", text: $friend.phone)
+                        TextField(
+                            "",
+                            text: $friend.phone,
+                            prompt: Text("Phone Number").foregroundColor(.gray)
+                        )
                         .keyboardType(.phonePad)
+                        .foregroundStyle(.black)
 
-                    TextField("Email", text: $friend.email)
+                        TextField(
+                            "",
+                            text: $friend.email,
+                            prompt: Text("Email").foregroundColor(.gray)
+                        )
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .foregroundStyle(.black)
+                            .tint(.blue)
+                    }
+                    .listRowBackground(Color.white)
                 }
-            }
-            .navigationTitle(
-                friend.id.isEmpty ? "Add Friend" : "Edit Friend"
-            )
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
+                .navigationTitle(
+                    friend.id.isEmpty ? "Add Friend" : "Edit Friend"
+                )
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") {
+                            dismiss()
+                        }
+                    }
+                    
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            onSave(friend)
+                        }
+                        .disabled(
+                            friend.name
+                                .trimmingCharacters(in: .whitespacesAndNewlines)
+                                .isEmpty
+                        )
                     }
                 }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        onSave(friend)
-                    }
-                    .disabled(
-                        friend.name
-                            .trimmingCharacters(in: .whitespacesAndNewlines)
-                            .isEmpty
-                    )
-                }
             }
+            .tint(.blue)
+            .preferredColorScheme(.light)
         }
     }
-}
 
 
 
