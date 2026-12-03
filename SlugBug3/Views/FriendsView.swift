@@ -39,23 +39,10 @@ struct FriendsView: View {
         ZStack {
             Color.blue
                    .ignoresSafeArea()
-            // Background
-//            Image("slugbug1")
-//                .resizable()
-//                .scaledToFill()
-//                .clipped()
-//                .ignoresSafeArea()
-//                .allowsHitTesting(false)
+
             
             GeometryReader { geo in
-                
-                let deviceLandscape =
-                    (UIApplication.shared.connectedScenes
-                        .compactMap { $0 as? UIWindowScene }
-                        .first(where: { $0.activationState == .foregroundActive })?
-                        .interfaceOrientation.isLandscape) ?? false
-
-                let isPhone = UIDevice.current.userInterfaceIdiom == .phone
+                let deviceLandscape = geo.size.width > geo.size.height
 
                 ZStack(alignment: .top) {
                     Image("slugbug1")
@@ -198,38 +185,7 @@ struct FriendsView: View {
         
     }
     
-    // Shared scroll content
-    private var friendsContent: some View {
-        VStack(spacing: 8) {
-            ForEach(vm.items.indices, id: \.self) { index in
 
-                if UIDevice.current.userInterfaceIdiom == .phone {
-                    phoneFriendRow(index: index)
-                } else {
-                    friendRow(index: index)
-                }
-            }
-            
-            Button {
-                editingFriend = Friend(
-                    id: "",
-                    name: "",
-                    phone: "",
-                    email: "",
-                    invited: false
-                )
-            } label: {
-                Label("Add Friend", systemImage: "plus.circle")
-                    .padding()
-                    .frame(maxWidth: .infinity)
-                    .background(.ultraThinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-            }
-            .padding(.top, 8)
-        }
-        .padding(.horizontal,12)
-        .frame(maxWidth: .infinity)
-    }
     @ViewBuilder
     func landscapeBody(_ geo: GeometryProxy) -> some View {
 
@@ -319,134 +275,95 @@ struct FriendsView: View {
     private func phoneFriendRow(index: Int) -> some View {
         let friend = vm.items[index]
 
-        return Button {
-            editingFriend = friend
-        } label: {
-            HStack(spacing: 12) {
+        return HStack(spacing: 12) {
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(friend.name.isEmpty ? "New Friend" : friend.name)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
+            // Edit Friend button
+            Button {
+                editingFriend = friend
+            } label: {
+                HStack(spacing: 12) {
 
-                    if !friend.phone.isEmpty {
-                        Text(friend.phone)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(friend.name.isEmpty ? "New Friend" : friend.name)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
                             .lineLimit(1)
+
+                        if !friend.phone.isEmpty {
+                            Text(friend.phone)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                     }
+
+                    Spacer()
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
 
-                Spacer()
+            // Invite Friend button
+            Button {
+                guard !friend.invited else { return }
 
-                Button {
-                    guard !friend.invited else { return }
+                Task {
+                    await vm.invite(friend)
+                }
+            } label: {
+                Image(
+                    systemName: friend.invited
+                        ? "checkmark.circle.fill"
+                        : "paperplane.circle.fill"
+                )
+                .font(.title3)
+                .foregroundStyle(
+                    friend.invited ? .green : .blue
+                )
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!vm.canInvite || friend.invited)
+            
+            // Delete Friend button
+            Button(role: .destructive) {
+                pendingDeleteID = friend.id
 
-                    Task {
-                        await vm.invite(friend)
-                    }
-                } label: {
-                    Image(
-                        systemName: friend.invited
-                            ? "checkmark.circle.fill"
-                            : "paperplane.circle.fill"
-                    )
+                pendingDeleteName = friend.name.isEmpty
+                    ? "this friend"
+                    : friend.name
+
+                isShowingDeleteAlert = true
+
+            } label: {
+                Image(systemName: "trash")
                     .font(.title3)
-                    .foregroundStyle(
-                        friend.invited ? .green : .blue
-                    )
-                }
-                .buttonStyle(.plain)
-                .disabled(!vm.canInvite || friend.invited)
-
+                    .foregroundStyle(.red)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)            // Edit disclosure button
+            Button {
+                editingFriend = friend
+            } label: {
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 44)
+                    .contentShape(Rectangle())
             }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background(.thinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
-    }
-    private func friendRow(index: Int) -> some View {
-        let friend = $vm.items[index]
-
-        return VStack(alignment: .leading, spacing: 8) {
-
-            // Friend information
-            TextField("Name", text: friend.name)
-                .textInputAutocapitalization(.words)
-
-            TextField("Phone", text: friend.phone)
-                .keyboardType(.phonePad)
-                .foregroundStyle(.secondary)
-
-            TextField("Email", text: friend.email)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .foregroundStyle(.secondary)
-
-            // Controls
-            HStack {
-                Button("Save") {
-                    Task {
-                        await vm.save(friend.wrappedValue)
-                    }
-                }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(.blue.opacity(0.7))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-
-                Spacer()
-
-                Button {
-                    let current = friend.wrappedValue
-                    guard !current.invited else { return }
-
-                    Task {
-                        await vm.invite(current)
-                    }
-                } label: {
-                    Image(
-                        systemName:
-                            friend.invited.wrappedValue
-                            ? "checkmark.circle.fill"
-                            : "circle"
-                    )
-                }
-                .disabled(
-                    !vm.canInvite ||
-                    friend.invited.wrappedValue
-                )
-
-                Button(role: .destructive) {
-                    let item = vm.items[index]
-
-                    pendingDeleteID = item.id
-                    pendingDeleteName =
-                        item.name.isEmpty
-                        ? "this friend"
-                        : item.name
-
-                    isShowingDeleteAlert = true
-                } label: {
-                    Image(systemName: "trash")
-                }
-            }
-        }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity)
+        .frame(height: 48)
         .background(.thinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
+
     
     private func deleteFriend(id: String) async {
         let trimmedID = id.trimmingCharacters(in: .whitespacesAndNewlines)
