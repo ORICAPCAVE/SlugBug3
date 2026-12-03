@@ -32,7 +32,6 @@ struct FriendsView: View {
     @State private var pendingDeleteName: String?
     @State private var isShowingDeleteAlert = false
     // MARK: - Add/Edit Friend state
-    @State private var isShowingFriendEditor = false
     @State private var editingFriend: Friend?
     
     var body: some View {
@@ -81,20 +80,20 @@ struct FriendsView: View {
                 
             }
         }
-        .sheet(isPresented: $isShowingFriendEditor) {
-            if let friend = editingFriend {
-                FriendEditorView(friend: friend) { savedFriend in
-                    Task {
-                        await vm.save(savedFriend)
-                    }
-
-                    editingFriend = nil
-                    isShowingFriendEditor = false
+        .sheet(item: $editingFriend) { friend in
+            FriendEditorView(friend: friend) { savedFriend in
+                Task {
+                    await vm.save(savedFriend)
                 }
-                .tint(.blue)
-                .presentationDetents([.height(360), .large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(Color(uiColor: .systemBackground))            }
+
+                editingFriend = nil
+            }
+            .tint(.blue)
+            .presentationDetents([.height(360), .large])
+            .presentationDragIndicator(.visible)
+            .presentationBackground(
+                Color(uiColor: .systemBackground)
+            )
         }
         .sheet(isPresented: $vm.showingInviteComposer) {
             MessageComposerView(
@@ -219,7 +218,6 @@ struct FriendsView: View {
                     email: "",
                     invited: false
                 )
-                isShowingFriendEditor = true
             } label: {
                 Label("Add Friend", systemImage: "plus.circle")
                     .padding()
@@ -251,7 +249,6 @@ struct FriendsView: View {
                         email: "",
                         invited: false
                     )
-                    isShowingFriendEditor = true
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "plus.circle.fill")
@@ -296,7 +293,6 @@ struct FriendsView: View {
                         email: "",
                         invited: false
                     )
-                    isShowingFriendEditor = true
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "plus.circle.fill")
@@ -325,7 +321,6 @@ struct FriendsView: View {
 
         return Button {
             editingFriend = friend
-            isShowingFriendEditor = true
         } label: {
             HStack(spacing: 12) {
 
@@ -501,65 +496,69 @@ private struct FriendEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                    Section("Friend Information") {
-                        
-                        TextField(
-                            "",
-                            text: $friend.name,
-                            prompt: Text("Name").foregroundColor(.gray)
-                        )
-                        .textInputAutocapitalization(.words)
-                        .foregroundStyle(.black)
-
-                        TextField(
-                            "",
-                            text: $friend.phone,
-                            prompt: Text("Phone Number").foregroundColor(.gray)
-                        )
-                        .keyboardType(.phonePad)
-                        .foregroundStyle(.black)
-
-                        TextField(
-                            "",
-                            text: $friend.email,
-                            prompt: Text("Email").foregroundColor(.gray)
-                        )
-                        .keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .foregroundStyle(.black)
-                            .tint(.blue)
-                    }
-                    .listRowBackground(Color.white)
+                Section("Friend Information") {
+                    
+                    TextField(
+                        "",
+                        text: $friend.name,
+                        prompt: Text("Name").foregroundColor(.gray)
+                    )
+                    .textInputAutocapitalization(.words)
+                    .foregroundStyle(.black)
+                    
+                    TextField(
+                        "",
+                        text: $friend.phone,
+                        prompt: Text("Phone Number").foregroundColor(.gray)
+                    )
+                    .keyboardType(.phonePad)
+                    .foregroundStyle(.black)
+                    
+                    TextField(
+                        "",
+                        text: $friend.email,
+                        prompt: Text("Email").foregroundColor(.gray)
+                    )
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .foregroundStyle(.black)
+                    .tint(.blue)
                 }
-                .navigationTitle(
-                    friend.id.isEmpty ? "Add Friend" : "Edit Friend"
-                )
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") {
-                            dismiss()
-                        }
+                .listRowBackground(Color.white)
+            }
+            .navigationTitle(
+                friend.id.isEmpty ? "Add Friend" : "Edit Friend"
+            )
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        dismiss()
                     }
-                    
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") {
-                            onSave(friend)
-                        }
-                        .disabled(
-                            friend.name
-                                .trimmingCharacters(in: .whitespacesAndNewlines)
-                                .isEmpty
-                        )
+                }
+                
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        onSave(friend)
                     }
+                    .disabled(
+                        friend.name
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                            .isEmpty
+                    )
                 }
             }
-            .tint(.blue)
-            .preferredColorScheme(.light)
+        }
+        .tint(.blue)
+        .preferredColorScheme(.light)
+        .onAppear {
+            print("FRIEND_EDITOR: View appeared")
+            print("FRIEND_EDITOR: Friend ID = \(friend.id)")
         }
     }
+}
 
 
 

@@ -57,11 +57,8 @@ struct LoginView: View {
             let maxCardW: CGFloat = min(520, geo.size.width * 0.90)
             
             ZStack {
-                Image("LoginBkground")
-                    .resizable()
-                    .scaledToFill()
-                    .ignoresSafeArea()
-                
+
+
                 ScrollView {
                     VStack(spacing: 18) {
                         Text("Login")
@@ -170,28 +167,46 @@ struct LoginView: View {
                         Button("Home", action: onHome)
                             .foregroundStyle(.white)
                             .padding(.top, 8)
-                            .padding(.vertical, 24)
-                            .padding(.horizontal, 24)
-                            .frame(maxWidth: maxCardW)                 // ✅ keeps it from stretching too wide
-                            .frame(minHeight: geo.size.height)         // ✅ allows true vertical centering
-                            .frame(maxWidth: .infinity)                // ✅ center the whole “card”
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollDismissesKeyboard(.interactively)        // ✅ landscape/keyboard friendly
-                    .safeAreaInset(edge: .bottom) {                 // ✅ breathing room above Home bar
-                        Color.clear.frame(height: 12)
-                    }
-                    
-                    if vm.isLoading {
-                        Color.black.opacity(0.2).ignoresSafeArea()
-                        ProgressView()
-                            .progressViewStyle(.circular)
-                            .scaleEffect(1.2)
-                    }
+
+                    } // End VStack
+
+                    .padding(.vertical, 24)
+                    .padding(.horizontal, 24)
+                    .frame(maxWidth: maxCardW)
+                    .frame(minHeight: geo.size.height)
+                    .frame(maxWidth: .infinity)
+
+                } // End ScrollView
+
+                .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                .safeAreaInset(edge: .bottom) {
+                    Color.clear.frame(height: 12)
                 }
+
+                if vm.isLoading {
+                    Color.black.opacity(0.2)
+                        .ignoresSafeArea()
+
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .scaleEffect(1.2)
+                }
+
+            } // End ZStack
+            .frame(maxWidth: .infinity,
+                   maxHeight: .infinity)
+            .background {
+                Image("LoginBkground")
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
             }
-        }
-    }
+
+        } // End GeometryReader
+
+    } // End body
+    
     
     // Presenter helper for Google Sign-In
     @MainActor
